@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>POL-DATA</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg-rgb: 10,42,61;
+  --panel-rgb: 14,53,82;
+  --line-rgb: 95,200,227;
+  --ink:#DCEBEF;
+  --ink-dim:#9FC1CB;
+  --paper:#EAF2F4;
+  --amber:#E8A33D;
+  --danger:#D9705F;
+  --success:#6FCF97;
+  --radius:3px;
+  --line: rgb(var(--line-rgb));
+  --line-dim: rgba(var(--line-rgb),0.45);
+  --bg: rgb(var(--bg-rgb));
+  --panel-solid: rgb(var(--panel-rgb));
+}
+html[data-theme="light"]{
+  --bg-rgb: 238,241,233;
+  --panel-rgb: 255,255,255;
+  --line-rgb: 27,73,101;
+  --ink:#1C2B33;
+  --ink-dim:#5C7480;
+  --paper:#0F2530;
+  --amber:#B8791F;
+  --danger:#B8483A;
+  --success:#2A8556;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;height:100%;width:100%;overflow:hidden;font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--ink);}
+.mono{font-family:'IBM Plex Mono',monospace;}
+.display{font-family:'Space Grotesk',sans-serif;}
+#app{height:100vh;width:100vw;overflow:hidden;position:relative;}
+
+.blueprint-bg{
+  position:absolute;inset:0;
+  background-color:var(--bg);
+  background-image:
+    linear-gradient(var(--line-dim) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line-dim) 1px, transparent 1px),
+    linear-gradient(var(--line-dim) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line-dim) 1px, transparent 1px);
+  background-size:80px 80px,80px 80px,16px 16px,16px 16px;
+  background-position:-1px -1px;
+}
+.blueprint-bg::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 30%, rgba(var(--bg-rgb),0) 0%, var(--bg) 78%);
+}
+
+/* ================= HOME ================= */
+#home{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:5;overflow-y:auto;}
+.home-inner{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:40px 20px;max-width:640px;width:100%;}
+.home-theme-toggle{position:absolute;top:16px;right:16px;}
+.logo-mark{width:88px;height:88px;margin-bottom:20px;flex-shrink:0;}
+.wordmark{font-size:clamp(28px,8vw,44px);font-weight:700;letter-spacing:2px;color:var(--paper);margin:0;line-height:1;}
+.wordmark span{color:var(--line);}
+.tagline{font-family:'IBM Plex Mono',monospace;font-size:clamp(9px,2.6vw,12px);letter-spacing:3px;text-transform:uppercase;color:var(--ink-dim);margin-top:10px;margin-bottom:40px;text-align:center;}
+.home-actions{display:flex;gap:18px;width:100%;justify-content:center;flex-wrap:wrap;}
+.stamp-btn{width:230px;max-width:100%;flex:1 1 230px;padding:24px 20px;border:1px solid var(--line-dim);background:rgba(var(--panel-rgb),0.18);color:var(--paper);cursor:pointer;text-align:left;position:relative;border-radius:var(--radius);transition:border-color .15s, background .15s, transform .1s;font-family:inherit;}
+.stamp-btn:hover{border-color:var(--line);background:rgba(var(--panel-rgb),0.32);transform:translateY(-2px);}
+.stamp-btn .n{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--line);letter-spacing:2px;display:block;margin-bottom:10px;}
+.stamp-btn .t{font-family:'Space Grotesk',sans-serif;font-size:19px;font-weight:600;display:block;margin-bottom:6px;}
+.stamp-btn .d{font-size:12.5px;color:var(--ink-dim);line-height:1.4;}
+.stamp-btn svg{position:absolute;top:16px;right:16px;opacity:.55;}
+#mapsListPanel{display:none;margin-top:32px;width:620px;max-width:100%;max-height:280px;overflow-y:auto;border:1px solid var(--line-dim);background:rgba(var(--bg-rgb),0.5);text-align:left;border-radius:var(--radius);}
+.maps-row{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid var(--line-dim);cursor:pointer;gap:10px;}
+.maps-row:last-child{border-bottom:none;}
+.maps-row:hover{background:rgba(var(--line-rgb),0.08);}
+.maps-row .mname{font-weight:600;font-size:14.5px;}
+.maps-row .mmeta{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink-dim);margin-top:3px;}
+.empty-note{padding:24px 18px;color:var(--ink-dim);font-size:13px;font-family:'IBM Plex Mono',monospace;text-align:center;}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:100;padding:16px;}
+.modal-box{background:var(--panel-solid);border:1px solid var(--line);padding:24px;width:360px;max-width:100%;border-radius:var(--radius);}
+.modal-box h3{margin:0 0 4px;font-family:'Space Grotesk',sans-serif;font-size:16px;color:var(--paper);}
+.modal-box p{margin:0 0 16px;font-size:12px;color:var(--ink-dim);}
+.modal-box input{width:100%;background:var(--bg);border:1px solid var(--line-dim);color:var(--paper);padding:10px 12px;font-family:'IBM Plex Mono',monospace;font-size:13px;border-radius:var(--radius);}
+.modal-box input:focus{outline:none;border-color:var(--line);}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;}
+.btn{border:1px solid var(--line-dim);background:transparent;color:var(--ink);padding:9px 16px;font-size:12.5px;font-family:'IBM Plex Sans';cursor:pointer;border-radius:var(--radius);letter-spacing:.3px;}
+.btn:hover{border-color:var(--line);color:var(--paper);}
+.btn.primary{background:var(--line);border-color:var(--line);color:var(--bg);font-weight:600;}
+.btn.primary:hover{filter:brightness(1.1);}
+.btn.danger-btn{border-color:var(--danger);color:var(--danger);width:100%;}
+.btn.danger-btn:hover{background:rgba(217,112,95,0.12);}
+.btn.danger-btn.confirming{background:var(--danger);color:#fff;border-color:var(--danger);}
+
+/* ================= MAP VIEW (v2: split layout) ================= */
+#mapView{position:absolute;inset:0;display:none;}
+#contentRow{position:absolute;top:52px;left:0;right:0;bottom:0;display:flex;}
+#mapArea{flex:1;position:relative;min-width:0;overflow:hidden;}
+#mapClip{position:absolute;inset:0;overflow:hidden;}
+#leafletMap{position:absolute;inset:0;background:var(--bg);transform-origin:center center;transition:transform .25s ease;}
+.leaflet-container{font-family:'IBM Plex Sans',sans-serif;}
+
+.topbar{position:absolute;top:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;z-index:900;background:linear-gradient(180deg, rgba(var(--bg-rgb),0.95), rgba(var(--bg-rgb),0.85));border-bottom:1px solid var(--line-dim);gap:6px;}
+.tb-left{display:flex;align-items:center;gap:8px;min-width:0;flex:1;}
+.back-btn,.theme-toggle{width:32px;height:32px;flex-shrink:0;border:1px solid var(--line-dim);background:rgba(var(--bg-rgb),0.8);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:var(--radius);}
+.back-btn:hover,.theme-toggle:hover{border-color:var(--line);}
+.map-title{font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:600;color:var(--paper);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.map-title .sub{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink-dim);font-weight:400;display:block;margin-top:1px;}
+.tb-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.sync-status{display:flex;align-items:center;gap:6px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink-dim);background:rgba(var(--bg-rgb),0.8);border:1px solid var(--line-dim);padding:6px 9px;border-radius:var(--radius);}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:var(--success);transition:background .2s;flex-shrink:0;}
+.sync-dot.saving{background:var(--amber);animation:pulse 0.8s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.export-btn{display:flex;align-items:center;gap:6px;background:rgba(var(--bg-rgb),0.8);border:1px solid var(--line-dim);color:var(--paper);padding:7px 11px;font-size:12px;font-family:'IBM Plex Sans';cursor:pointer;border-radius:var(--radius);white-space:nowrap;}
+.export-btn:hover{border-color:var(--line);}
+
+/* compass */
+.compass{position:absolute;top:12px;left:10px;z-index:900;width:46px;height:46px;border-radius:50%;background:rgba(var(--bg-rgb),0.88);border:1px solid var(--line-dim);display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;user-select:none;}
+.compass:active{cursor:grabbing;}
+.compass-ring{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:50%;}
+.compass-tick{position:absolute;inset:4px;border-radius:50%;border:1px dashed var(--line-dim);}
+.compass-n{position:absolute;top:4px;font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--line);letter-spacing:1px;font-weight:600;}
+.compass-needle{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;}
+
+.layers-btn{position:absolute;bottom:16px;left:10px;z-index:900;width:40px;height:40px;border-radius:var(--radius);background:rgba(var(--bg-rgb),0.85);border:1px solid var(--line-dim);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.layers-btn:hover{border-color:var(--line);}
+.basemap-switch{position:absolute;bottom:60px;left:10px;z-index:901;background:rgba(var(--bg-rgb),0.92);border:1px solid var(--line-dim);border-radius:var(--radius);overflow:hidden;font-family:'IBM Plex Mono',monospace;font-size:11px;max-width:220px;display:none;}
+.bm-header{padding:7px 10px;color:var(--ink-dim);letter-spacing:1.5px;text-transform:uppercase;font-size:9px;border-bottom:1px solid var(--line-dim);}
+.bm-option{padding:7px 10px;display:flex;align-items:center;gap:7px;cursor:pointer;color:var(--ink);}
+.bm-option:hover{background:rgba(var(--line-rgb),0.1);}
+.bm-option.active{color:var(--line);background:rgba(var(--line-rgb),0.12);}
+.bm-option .dot{width:6px;height:6px;border-radius:50%;border:1px solid var(--ink-dim);flex-shrink:0;}
+.bm-option.active .dot{background:var(--line);border-color:var(--line);}
+.bm-option.locked{opacity:.4;cursor:not-allowed;}
+.bm-option .lock{margin-left:auto;font-size:10px;}
+.bm-option span:not(.dot):not(.lock){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* leaflet tooltip label for selected building */
+.building-id-label{background:rgba(var(--bg-rgb),0.92)!important;border:1px solid var(--paper)!important;color:var(--paper)!important;font-family:'IBM Plex Mono',monospace!important;font-size:10.5px!important;font-weight:600;padding:2px 6px!important;border-radius:2px!important;box-shadow:none!important;}
+.building-id-label::before{display:none!important;}
+
+/* ---------- persistent side panel ---------- */
+#sidePanel{width:clamp(150px,20vw,280px);flex-shrink:0;border-left:1px solid var(--line-dim);background:rgba(var(--panel-rgb),0.97);overflow-y:auto;}
+html[data-theme="light"] #sidePanel{background:rgba(255,255,255,0.97);}
+.sp-inner{padding:12px 10px;display:flex;flex-direction:column;gap:2px;}
+
+.sp-draw-row{margin-bottom:12px;}
+.panel-btn{width:100%;padding:11px 6px;border:1px solid var(--line-dim);background:transparent;color:var(--ink);font-family:'IBM Plex Sans';font-size:12px;cursor:pointer;border-radius:var(--radius);}
+.panel-btn.primary{background:var(--line);border-color:var(--line);color:var(--bg);font-weight:600;}
+.panel-btn.primary:hover{filter:brightness(1.08);}
+.panel-btn.confirm{border-color:var(--success);color:var(--success);}
+.panel-btn.confirm:hover{background:rgba(111,207,151,0.12);}
+.panel-btn.cancel{border-color:var(--danger);color:var(--danger);}
+.panel-btn.cancel:hover{background:rgba(217,112,95,0.12);}
+.sp-draw-actions{display:flex;gap:6px;margin-top:8px;}
+.sp-draw-actions .panel-btn{flex:1;font-size:10.5px;padding:9px 3px;}
+.sp-draw-hint{font-size:9.5px;color:var(--ink-dim);text-align:center;line-height:1.3;}
+
+.sp-empty{font-size:11px;color:var(--ink-dim);line-height:1.5;padding:8px 2px;}
+
+.sp-section{padding:12px 0;border-bottom:1px dashed var(--line-dim);}
+.sp-section:last-child{border-bottom:none;padding-bottom:4px;}
+.sp-label{font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-dim);margin-bottom:8px;}
+.sp-building-id{font-size:13px;font-weight:600;color:var(--paper);}
+.sp-sub{font-size:10px;color:var(--ink-dim);margin-top:2px;margin-bottom:8px;}
+
+.type-chip{display:flex;align-items:center;gap:7px;padding:7px 6px;margin-bottom:5px;border:1px solid var(--line-dim);border-radius:var(--radius);cursor:pointer;font-size:11px;color:var(--ink);}
+.type-chip:hover{border-color:var(--line);}
+.type-chip.selected{background:rgba(var(--line-rgb),0.12);border-color:var(--line);}
+.type-chip .swatch{width:11px;height:11px;border-radius:2px;flex-shrink:0;}
+.type-chip .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.type-chip .check{margin-left:auto;font-size:10px;color:var(--line);opacity:0;flex-shrink:0;}
+.type-chip.selected .check{opacity:1;}
+.add-type-row{display:flex;gap:5px;margin-top:6px;}
+.add-type-row input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line-dim);color:var(--paper);padding:6px 6px;font-size:11px;border-radius:var(--radius);font-family:inherit;}
+.add-type-row input:focus{outline:none;border-color:var(--line);}
+.add-type-row button{padding:0 9px;font-size:12px;}
+
+.seg-toggle{display:flex;border:1px solid var(--line-dim);border-radius:var(--radius);overflow:hidden;margin-bottom:10px;}
+.seg-toggle button{flex:1;background:transparent;border:none;color:var(--ink-dim);padding:8px 2px;font-size:9.5px;cursor:pointer;font-family:'IBM Plex Mono',monospace;}
+.seg-toggle button.active{background:var(--line);color:var(--bg);font-weight:600;}
+
+.pct-label{display:flex;justify-content:space-between;font-size:10.5px;margin-bottom:4px;}
+.pct-label .val{font-family:'IBM Plex Mono',monospace;color:var(--line);}
+.pct-slider-wrap{position:relative;height:18px;display:flex;align-items:center;margin-bottom:10px;}
+.pct-slider{width:100%;-webkit-appearance:none;appearance:none;height:4px;background:rgba(var(--line-rgb),0.25);border-radius:2px;outline:none;}
+.pct-slider::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--line);border:2px solid var(--paper);cursor:pointer;}
+.pct-slider::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--line);border:2px solid var(--paper);cursor:pointer;}
+
+.floor-split-row{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:8px;}
+.floor-split-row .fsl-name{flex:1 1 100%;font-size:10.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.floor-split-input{width:52px;background:var(--bg);border:1px solid var(--line-dim);color:var(--paper);padding:5px 5px;border-radius:var(--radius);font-family:'IBM Plex Mono',monospace;font-size:11px;text-align:center;}
+.floor-split-input:focus{outline:none;border-color:var(--line);}
+.floor-split-unit{font-size:9.5px;color:var(--ink-dim);}
+.floor-split-sum{font-size:10px;margin-top:2px;font-weight:600;}
+
+.height-input-row{display:flex;align-items:center;gap:6px;}
+.height-input-row input[type=number]{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line-dim);color:var(--paper);padding:9px 4px;font-size:15px;font-family:'IBM Plex Mono',monospace;border-radius:var(--radius);text-align:center;}
+.height-input-row input:focus{outline:none;border-color:var(--line);}
+.height-unit{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-dim);width:22px;flex-shrink:0;}
+.height-stepper{display:flex;flex-direction:column;gap:3px;flex-shrink:0;}
+.height-stepper button{width:22px;height:15px;background:rgba(var(--line-rgb),0.15);border:1px solid var(--line-dim);color:var(--ink);cursor:pointer;font-size:9px;line-height:1;border-radius:2px;}
+
+.type-bar{height:7px;border-radius:2px;overflow:hidden;display:flex;margin-top:6px;border:1px solid var(--line-dim);}
+
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--line-dim);border-radius:4px;}
+
+#toast{position:absolute;bottom:16px;left:50%;transform:translateX(-50%) translateY(0);background:var(--panel-solid);border:1px solid var(--line);color:var(--paper);padding:9px 18px;border-radius:var(--radius);font-size:12.5px;font-family:'IBM Plex Mono',monospace;z-index:1000;opacity:0;pointer-events:none;transition:opacity .25s, transform .25s;max-width:88vw;text-align:center;}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(-8px);}
+
+@media (max-width:640px){
+  .map-title .sub{display:none;}
+  .export-btn .btn-label{display:none;}
+  .export-btn{padding:7px 9px;}
+  .sync-status .sync-label{display:none;}
+  .sync-status{padding:6px 7px;}
+  .home-inner{padding:32px 16px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ HOME ============ -->
+  <div id="home">
+    <div class="blueprint-bg"></div>
+    <button class="theme-toggle home-theme-toggle" onclick="toggleTheme()" title="Toggle light / dark">
+      <svg class="theme-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+    <div class="home-inner">
+      <svg class="logo-mark" viewBox="0 0 100 100" fill="none">
+        <line x1="10" y1="86" x2="90" y2="86" style="stroke:var(--line)" stroke-width="1"/>
+        <path d="M22 86V40L50 24L78 40V86" style="stroke:var(--ink)" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M34 86V54H46V86" style="stroke:var(--line)" stroke-width="1.6"/>
+        <path d="M54 86V54H66V86" style="stroke:var(--line)" stroke-width="1.6"/>
+        <path d="M50 24V10" style="stroke:var(--amber)" stroke-width="1.6" stroke-dasharray="2 2"/>
+        <circle cx="50" cy="10" r="3" style="stroke:var(--amber)" stroke-width="1.6"/>
+        <circle cx="22" cy="40" r="2.4" style="fill:var(--line)"/>
+        <circle cx="78" cy="40" r="2.4" style="fill:var(--line)"/>
+        <circle cx="22" cy="86" r="2.4" style="fill:var(--line)"/>
+        <circle cx="78" cy="86" r="2.4" style="fill:var(--line)"/>
+      </svg>
+      <h1 class="wordmark display">POL<span>-</span>DATA</h1>
+      <div class="tagline">Building footprint &amp; land-use survey</div>
+      <div class="home-actions">
+        <button class="stamp-btn" onclick="openNewMapModal()">
+          <span class="n">01</span>
+          <span class="t">New map</span>
+          <span class="d">Start a fresh survey area and begin digitising building footprints.</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--line)" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <button class="stamp-btn" onclick="toggleMapsList()">
+          <span class="n">02</span>
+          <span class="t">View my maps</span>
+          <span class="d" id="mapsCountDesc">Open a survey you've already started collecting data on.</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--line)" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        </button>
+      </div>
+      <div id="mapsListPanel"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="newMapModal" onclick="if(event.target===this) closeNewMapModal()">
+    <div class="modal-box">
+      <h3 class="display">Name this survey</h3>
+      <p>You can rename it later. This helps you find it under "View my maps".</p>
+      <input type="text" id="newMapNameInput" placeholder="e.g. Colombo — Ward 4" maxlength="60"/>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeNewMapModal()">Cancel</button>
+        <button class="btn primary" onclick="createNewMap()">Create &amp; open</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MAP VIEW (v2 split layout) ============ -->
+  <div id="mapView">
+    <div class="topbar">
+      <div class="tb-left">
+        <button class="back-btn" onclick="goHome()" title="Back to home">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div class="map-title">
+          <span id="mapTitleText">Untitled survey</span>
+          <span class="sub mono" id="mapTitleSub">0 buildings</span>
+        </div>
+      </div>
+      <div class="tb-right">
+        <button class="theme-toggle" onclick="toggleTheme()" title="Toggle light / dark">
+          <svg class="theme-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <div class="sync-status"><span class="sync-dot" id="syncDot"></span><span class="sync-label" id="syncText">Synced</span></div>
+        <input type="file" id="kmlFileInput" accept=".kml,application/vnd.google-earth.kml+xml" style="display:none" onchange="handleKmlImport(event)">
+        <button class="export-btn" onclick="document.getElementById('kmlFileInput').click()" title="Import buildings from a KML file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span class="btn-label">Import</span>
+        </button>
+        <button class="export-btn" onclick="exportKML()" title="Export KML">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span class="btn-label">Export KML</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="contentRow">
+      <div id="mapArea">
+        <div id="mapClip"><div id="leafletMap"></div></div>
+
+        <!-- compass -->
+        <div class="compass" id="compass" title="Drag or two-finger rotate the map">
+          <div class="compass-ring">
+            <div class="compass-tick"></div>
+            <span class="compass-n">N</span>
+            <div class="compass-needle" id="compassNeedle">
+              <svg width="18" height="18" viewBox="0 0 24 24"><path d="M12 2 L15.5 12 L12 9.5 L8.5 12 Z" fill="var(--danger)"/><path d="M12 22 L8.5 12 L12 14.5 L15.5 12 Z" fill="var(--ink-dim)"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- basemap -->
+        <button class="layers-btn" id="layersBtn" onclick="toggleBasemapPanel()" title="Change basemap">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        </button>
+        <div class="basemap-switch" id="basemapSwitch">
+          <div class="bm-header mono">Basemap</div>
+          <div id="basemapOptions"></div>
+        </div>
+      </div>
+
+      <!-- ===== persistent side panel ===== -->
+      <div id="sidePanel">
+        <div class="sp-inner">
+          <div class="sp-draw-row" id="spDrawRow">
+            <button class="panel-btn primary" onclick="toggleDrawMode()">+ New building</button>
+          </div>
+
+          <div id="noSelectionState" class="sp-empty">Tap a building on the map to edit its type, floors and shape here — or draw a new one above.</div>
+
+          <div id="selectionState" style="display:none;">
+            <div class="sp-section">
+              <div class="sp-building-id mono">Building <span id="spBuildingId"></span></div>
+              <div class="sp-sub mono" id="spVerts"></div>
+              <div class="type-bar" id="spTypeBar"></div>
+            </div>
+
+            <div class="sp-section">
+              <div class="sp-label">Land-use type</div>
+              <div id="spTypeChips"></div>
+              <div class="add-type-row">
+                <input type="text" id="spNewTypeName" placeholder="Add type…" maxlength="20">
+                <button class="btn" onclick="addCustomType()">+</button>
+              </div>
+            </div>
+
+            <div class="sp-section" id="mixSection" style="display:none;">
+              <div class="sp-label">Adjust mix</div>
+              <div class="seg-toggle">
+                <button id="splitPctBtn" onclick="setSplitMode('pct')">By %</button>
+                <button id="splitFloorsBtn" onclick="setSplitMode('floors')">By floor</button>
+              </div>
+              <div id="splitModeBody"></div>
+            </div>
+
+            <div class="sp-section">
+              <div class="sp-label">Floors / height</div>
+              <div class="seg-toggle">
+                <button id="segFloors" onclick="setHeightMode('floors')">Floors</button>
+                <button id="segMeters" onclick="setHeightMode('meters')">Metres</button>
+              </div>
+              <div class="height-input-row">
+                <div class="height-stepper"><button onclick="stepHeight(1)">▲</button><button onclick="stepHeight(-1)">▼</button></div>
+                <input type="number" id="heightValueInput" value="1" min="0" oninput="onHeightInput()">
+                <div class="height-unit mono" id="heightUnitLabel">flr</div>
+              </div>
+            </div>
+
+            <div class="sp-section">
+              <button class="btn danger-btn" id="deleteBuildingBtn" onclick="deleteCurrentBuilding()">
+                🗑 <span id="deleteBuildingBtnLabel">Delete this building</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/* ============================================================
+   POL-DATA — v2 prototype 1
+   Persistent side-panel editing model. In-memory data only.
+   ============================================================ */
+
+const DEFAULT_TYPES = [
+  {id:'residential',   name:'Residential',    color:'#F2A65A'},
+  {id:'commercial',    name:'Commercial',     color:'#4FA8D9'},
+  {id:'industrial',    name:'Industrial',     color:'#B9615A'},
+  {id:'administration',name:'Administration', color:'#9B7EDE'},
+  {id:'agriculture',   name:'Agriculture',    color:'#8FBF6B'},
+  {id:'religious',     name:'Religious',      color:'#D9C15A'},
+  {id:'bareland',      name:'Bareland',       color:'#C9BFA8'},
+  {id:'water',         name:'Water',          color:'#4AC1D9'},
+  {id:'forest',        name:'Forest',         color:'#3E7A54'},
+  {id:'parking',       name:'Parking',        color:'#8A97A3'},
+];
+const CUSTOM_PALETTE = ['#E8749B','#7FA8E8','#E8C874','#74E8B8','#C874E8','#E89474'];
+const UNASSIGNED_COLOR = '#5FC8E3';
+const DEFAULT_CENTER = [6.9271, 79.8612]; // Colombo
+const DEFAULT_ZOOM = 16;
+const MAX_ZOOM = 22;
+
+let typeDefs = DEFAULT_TYPES.map(t=>({...t}));
+let customTypeCounter = 0;
+
+let maps = [];
+let currentMapId = null;
+let buildingCounter = 0;
+
+let leafletMap = null;
+let tileLayer = null;
+let basemapId = 'osm';
+let drawMode = false;
+let drawPoints = [];
+let drawMarkers = [];
+let drawPolyline = null;
+let drawPolygonPreview = null;
+let selectedBuildingId = null;
+let vertexHandleLayers = [];
+let currentTheme = 'dark';
+let compassBearing = 0;
+let compassDragging = false;
+
+const BASEMAPS = [
+  {id:'osm', label:'OSM Street', url:'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', attribution:'&copy; OpenStreetMap contributors', maxNativeZoom:19, locked:false},
+  {id:'voyager', label:'OSM Building (light)', url:'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', attribution:'&copy; OpenStreetMap, &copy; CARTO', maxNativeZoom:20, locked:false},
+  {id:'satellite', label:'Satellite', url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', attribution:'Esri World Imagery', maxNativeZoom:19, locked:false},
+  {id:'terrain', label:'Terrain', url:'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', attribution:'&copy; OpenTopoMap', maxNativeZoom:17, locked:false},
+  {id:'google', label:'Google Hybrid', url:'https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', attribution:'Imagery ©Google — unofficial public tiles, prototype use only', maxNativeZoom:20, subdomains:['0','1','2','3'], locked:false, note:"Uses Google's public tile endpoint, the way many hobby map projects do. Fine for this prototype — swap in a licensed Google Maps Platform key before this ever ships."},
+  {id:'google_street', label:'Google Streets', url:'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', attribution:'Map data ©Google — unofficial public tiles, prototype use only', maxNativeZoom:20, subdomains:['0','1','2','3'], locked:false, note:"Same unofficial Google endpoint as Hybrid, standard roadmap style."},
+  {id:'streetview', label:'Street View', url:null, attribution:'', locked:true, note:"True street-level panoramas need Google's paid Street View API — genuinely can't be added without a billed API key."},
+];
+
+/* ---------------- theme ---------------- */
+function toggleTheme(){
+  currentTheme = currentTheme==='dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', currentTheme);
+  updateThemeIcons();
+}
+function updateThemeIcons(){
+  const isLight = currentTheme==='light';
+  document.querySelectorAll('.theme-icon').forEach(el=>{
+    el.innerHTML = isLight
+      ? '<circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.2" y1="4.2" x2="5.6" y2="5.6"/><line x1="18.4" y1="18.4" x2="19.8" y2="19.8"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="4.2" y1="19.8" x2="5.6" y2="18.4"/><line x1="18.4" y1="5.6" x2="19.8" y2="4.2"/>'
+      : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+  });
+}
+
+/* ---------------- toast ---------------- */
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._tm);
+  toast._tm = setTimeout(()=>t.classList.remove('show'), 2000);
+}
+
+/* ---------------- home / maps list ---------------- */
+function openNewMapModal(){
+  document.getElementById('newMapModal').style.display='flex';
+  const inp = document.getElementById('newMapNameInput');
+  inp.value=''; setTimeout(()=>inp.focus(),50);
+}
+function closeNewMapModal(){ document.getElementById('newMapModal').style.display='none'; }
+
+function createNewMap(){
+  const name = document.getElementById('newMapNameInput').value.trim() || `Survey ${maps.length+1}`;
+  const m = {id:'map_'+Date.now(), name, buildings:[], createdAt:new Date()};
+  maps.push(m);
+  closeNewMapModal();
+  openMap(m.id);
+}
+
+function toggleMapsList(){
+  const panel = document.getElementById('mapsListPanel');
+  const showing = panel.style.display === 'block';
+  panel.style.display = showing ? 'none' : 'block';
+  if(!showing) renderMapsList();
+}
+
+function renderMapsList(){
+  const panel = document.getElementById('mapsListPanel');
+  document.getElementById('mapsCountDesc').textContent = maps.length
+    ? `${maps.length} survey${maps.length>1?'s':''} in this session.`
+    : `Open a survey you've already started collecting data on.`;
+  if(maps.length===0){
+    panel.innerHTML = `<div class="empty-note">No maps yet in this session.<br>Create one with "New map" to get started.</div>`;
+    return;
+  }
+  panel.innerHTML = maps.slice().reverse().map(m=>`
+    <div class="maps-row" onclick="openMap('${m.id}')">
+      <div>
+        <div class="mname">${escapeHtml(m.name)}</div>
+        <div class="mmeta">${m.buildings.length} building${m.buildings.length!==1?'s':''} · ${m.createdAt.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</div>
+      </div>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--line)" stroke-width="2" style="flex-shrink:0;"><path d="M9 18l6-6-6-6"/></svg>
+    </div>`).join('');
+}
+
+function escapeHtml(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+/* ---------------- navigation ---------------- */
+function openMap(id){
+  currentMapId = id;
+  document.getElementById('home').style.display='none';
+  document.getElementById('mapView').style.display='block';
+  const m = getCurrentMap();
+  document.getElementById('mapTitleText').textContent = m.name;
+  updateHeaderMeta();
+  if(!leafletMap) initLeaflet();
+  else { clearAllLayers(); redrawAllBuildings(); }
+  deselectBuilding();
+  updateDrawControls();
+  setTimeout(()=> leafletMap && leafletMap.invalidateSize(), 60);
+}
+
+function goHome(){
+  if(drawMode) cancelPolygon();
+  document.getElementById('mapView').style.display='none';
+  document.getElementById('home').style.display='flex';
+  renderMapsList();
+}
+
+function getCurrentMap(){ return maps.find(m=>m.id===currentMapId); }
+
+function updateHeaderMeta(){
+  const m = getCurrentMap();
+  document.getElementById('mapTitleSub').textContent = `${m.buildings.length} building${m.buildings.length!==1?'s':''}`;
+}
+
+/* ---------------- leaflet setup ---------------- */
+let buildingLayers = {};
+
+function initLeaflet(){
+  leafletMap = L.map('leafletMap', {zoomControl:false, attributionControl:true, maxZoom:MAX_ZOOM}).setView(DEFAULT_CENTER, DEFAULT_ZOOM);
+  L.control.zoom({position:'bottomright'}).addTo(leafletMap);
+  setBasemap('osm');
+  renderBasemapOptions();
+  leafletMap.on('click', onMapClick);
+  initCompass();
+  initTwoFingerRotate();
+  redrawAllBuildings();
+}
+
+function setBasemap(id){
+  const def = BASEMAPS.find(b=>b.id===id);
+  if(!def || def.locked) return;
+  basemapId = id;
+  if(tileLayer) leafletMap.removeLayer(tileLayer);
+  tileLayer = L.tileLayer(def.url, {attribution:def.attribution, maxZoom:MAX_ZOOM, maxNativeZoom:def.maxNativeZoom, subdomains:def.subdomains||'abc'}).addTo(leafletMap);
+  renderBasemapOptions();
+  document.getElementById('basemapSwitch').style.display='none';
+}
+
+function renderBasemapOptions(){
+  const el = document.getElementById('basemapOptions');
+  el.innerHTML = BASEMAPS.map(b=>`
+    <div class="bm-option ${b.id===basemapId?'active':''} ${b.locked?'locked':''}" onclick="${b.locked?'':`setBasemap('${b.id}')`}" title="${b.locked?(b.note||'Requires an API key — not wired up in this prototype'):(b.note||'')}">
+      <span class="dot"></span><span>${b.label}</span>
+      ${b.locked?'<span class="lock">🔒</span>':''}
+    </div>`).join('');
+}
+
+function toggleBasemapPanel(){
+  const el = document.getElementById('basemapSwitch');
+  el.style.display = el.style.display==='block' ? 'none' : 'block';
+}
+
+/* ---------------- compass / rotation ---------------- */
+function initCompass(){
+  const el = document.getElementById('compass');
+  el.addEventListener('pointerdown', (e)=>{
+    compassDragging = true;
+    el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove', (e)=>{
+    if(!compassDragging) return;
+    const rect = el.getBoundingClientRect();
+    const cx = rect.left+rect.width/2, cy = rect.top+rect.height/2;
+    const angle = Math.atan2(e.clientY-cy, e.clientX-cx) * 180/Math.PI + 90;
+    setCompassBearing(angle);
+  });
+  ['pointerup','pointercancel','pointerleave'].forEach(evt=> el.addEventListener(evt, ()=>{ compassDragging=false; }));
+  el.addEventListener('dblclick', ()=> setCompassBearing(0));
+}
+
+function initTwoFingerRotate(){
+  const el = leafletMap.getContainer();
+  let active = false, startAngle = 0, startBearing = 0;
+  function angleBetween(t0,t1){ return Math.atan2(t1.clientY-t0.clientY, t1.clientX-t0.clientX) * 180/Math.PI; }
+  el.addEventListener('touchstart', (e)=>{
+    if(e.touches.length===2){
+      active = true;
+      startAngle = angleBetween(e.touches[0], e.touches[1]);
+      startBearing = compassBearing;
+    }
+  }, {passive:true});
+  el.addEventListener('touchmove', (e)=>{
+    if(active && e.touches.length===2){
+      const currentAngle = angleBetween(e.touches[0], e.touches[1]);
+      setCompassBearing(startBearing + (currentAngle-startAngle));
+    }
+  }, {passive:true});
+  el.addEventListener('touchend', (e)=>{ if(e.touches.length<2) active=false; }, {passive:true});
+  el.addEventListener('touchcancel', ()=>{ active=false; }, {passive:true});
+}
+
+function setCompassBearing(deg){
+  deg = ((deg%360)+360)%360;
+  compassBearing = deg;
+  const mapEl = document.getElementById('leafletMap');
+  mapEl.style.transform = deg===0 ? '' : `rotate(${deg}deg) scale(1.5)`;
+  document.getElementById('compassNeedle').style.transform = `rotate(${-deg}deg)`;
+}
+
+function correctedLatLngFromClient(clientX, clientY){
+  const rect = document.getElementById('mapClip').getBoundingClientRect();
+  const cx = rect.left + rect.width/2, cy = rect.top + rect.height/2;
+  const dx = clientX-cx, dy = clientY-cy;
+  const rad = compassBearing * Math.PI/180;
+  const localDx = dx*Math.cos(rad) + dy*Math.sin(rad);
+  const localDy = -dx*Math.sin(rad) + dy*Math.cos(rad);
+  const containerPoint = L.point(rect.width/2+localDx, rect.height/2+localDy);
+  return leafletMap.containerPointToLatLng(containerPoint);
+}
+
+/* ---------------- draw mode ---------------- */
+function updateDrawControls(){
+  const row = document.getElementById('spDrawRow');
+  if(drawMode){
+    row.innerHTML = `<div class="sp-draw-hint mono">Tap the map to add a corner</div>
+      <div class="sp-draw-actions">
+        <button class="panel-btn confirm" onclick="finishPolygon()">✓ Finish</button>
+        <button class="panel-btn cancel" onclick="cancelPolygon()">✕ Cancel</button>
+      </div>`;
+  } else {
+    row.innerHTML = `<button class="panel-btn primary" onclick="toggleDrawMode()">+ New building</button>`;
+  }
+}
+
+function toggleDrawMode(){
+  if(drawMode){ cancelPolygon(); return; }
+  deselectBuilding();
+  drawMode = true;
+  drawPoints = [];
+  updateDrawControls();
+  leafletMap.getContainer().style.cursor = 'crosshair';
+}
+
+function onMapClick(e){
+  if(!drawMode){
+    document.getElementById('basemapSwitch').style.display='none';
+    deselectBuilding();
+    return;
+  }
+  const ll = correctedLatLngFromClient(e.originalEvent.clientX, e.originalEvent.clientY);
+  const pt = [ll.lat, ll.lng];
+  drawPoints.push(pt);
+  const marker = L.circleMarker(ll, {radius:5, color:'#5FC8E3', weight:2, fillColor:'#0A2A3D', fillOpacity:1}).addTo(leafletMap);
+  drawMarkers.push(marker);
+  refreshDrawPreview();
+}
+
+function refreshDrawPreview(){
+  if(drawPolyline){ leafletMap.removeLayer(drawPolyline); drawPolyline=null; }
+  if(drawPolygonPreview){ leafletMap.removeLayer(drawPolygonPreview); drawPolygonPreview=null; }
+  if(drawPoints.length>=2){
+    drawPolyline = L.polyline(drawPoints, {color:'#5FC8E3', weight:1.6, dashArray:'4 4'}).addTo(leafletMap);
+  }
+  if(drawPoints.length>=3){
+    drawPolygonPreview = L.polygon(drawPoints, {color:'#5FC8E3', weight:1.6, fillColor:'#5FC8E3', fillOpacity:0.28}).addTo(leafletMap);
+  }
+}
+
+function cancelPolygon(){
+  drawMode = false;
+  drawPoints = [];
+  drawMarkers.forEach(m=>leafletMap.removeLayer(m)); drawMarkers=[];
+  if(drawPolyline){ leafletMap.removeLayer(drawPolyline); drawPolyline=null; }
+  if(drawPolygonPreview){ leafletMap.removeLayer(drawPolygonPreview); drawPolygonPreview=null; }
+  updateDrawControls();
+  if(leafletMap) leafletMap.getContainer().style.cursor='';
+}
+
+function finishPolygon(){
+  if(drawPoints.length<3){ toast('Add at least 3 points to close a polygon'); return; }
+  const m = getCurrentMap();
+  buildingCounter++;
+  const building = {
+    id: 'B'+String(buildingCounter).padStart(3,'0'),
+    latlngs: drawPoints.slice(),
+    types: [],
+    splitMode: 'pct',
+    heightMode: 'floors',
+    floors: 1,
+    heightMeters: 3,
+  };
+  m.buildings.push(building);
+  cancelPolygon();
+  drawLayerForBuilding(building);
+  simulateSync();
+  updateHeaderMeta();
+  selectBuilding(building.id);
+  toast(`${building.id} created — set its type in the panel`);
+}
+
+/* ---------------- rendering buildings ---------------- */
+function clearAllLayers(){
+  Object.values(buildingLayers).forEach(l=>leafletMap.removeLayer(l));
+  buildingLayers = {};
+  clearVertexHandles();
+}
+
+function redrawAllBuildings(){
+  clearAllLayers();
+  const m = getCurrentMap();
+  if(!m) return;
+  m.buildings.forEach(drawLayerForBuilding);
+}
+
+function fillColorForBuilding(b){
+  if(!b.types || b.types.length===0) return UNASSIGNED_COLOR;
+  if(b.types.length===1){
+    const t = typeDefs.find(td=>td.id===b.types[0].typeId);
+    return t ? t.color : UNASSIGNED_COLOR;
+  }
+  let r=0,g=0,bl=0,total=0;
+  b.types.forEach(bt=>{
+    const t = typeDefs.find(td=>td.id===bt.typeId);
+    if(!t) return;
+    const [rr,gg,bb] = hexToRgb(t.color);
+    r+=rr*bt.value; g+=gg*bt.value; bl+=bb*bt.value; total+=bt.value;
+  });
+  if(total===0) return UNASSIGNED_COLOR;
+  return rgbToHex(r/total, g/total, bl/total);
+}
+
+function hexToRgb(hex){
+  const v = parseInt(hex.slice(1),16);
+  return [(v>>16)&255,(v>>8)&255,v&255];
+}
+function rgbToHex(r,g,b){
+  return '#'+[r,g,b].map(x=>Math.round(x).toString(16).padStart(2,'0')).join('');
+}
+
+function drawLayerForBuilding(b){
+  if(buildingLayers[b.id]) leafletMap.removeLayer(buildingLayers[b.id]);
+  const isSelected = b.id===selectedBuildingId;
+  const color = fillColorForBuilding(b);
+  const layer = L.polygon(b.latlngs, {
+    color: isSelected ? '#F5F0DE' : color,
+    weight: isSelected ? 3 : 1.4,
+    dashArray: isSelected ? '6 3' : null,
+    fillColor: color,
+    fillOpacity: 0.42,
+  }).addTo(leafletMap);
+  layer.on('click', (e)=>{ L.DomEvent.stopPropagation(e); if(!drawMode) selectBuilding(b.id); });
+  if(isSelected){
+    layer.bindTooltip(b.id, {permanent:true, direction:'center', className:'building-id-label'});
+  }
+  buildingLayers[b.id] = layer;
+}
+
+function refreshBuildingLayer(id){
+  const m = getCurrentMap();
+  const b = m.buildings.find(x=>x.id===id);
+  if(b) drawLayerForBuilding(b);
+}
+
+/* ---------------- vertex editing ---------------- */
+function clearVertexHandles(){
+  vertexHandleLayers.forEach(mk=>leafletMap.removeLayer(mk));
+  vertexHandleLayers = [];
+}
+
+function renderVertexHandles(b){
+  clearVertexHandles();
+  if(!b) return;
+  b.latlngs.forEach((ll, idx)=>{
+    const icon = L.divIcon({
+      className:'',
+      html:'<div style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;"><div style="width:16px;height:16px;border-radius:50%;background:#0A2A3D;border:3px solid #F5F0DE;box-shadow:0 0 0 4px rgba(245,240,222,0.3);"></div></div>',
+      iconSize:[34,34], iconAnchor:[17,17]
+    });
+    const marker = L.marker(ll, {draggable:false, icon, zIndexOffset:1000, interactive:true}).addTo(leafletMap);
+    const el = marker.getElement();
+    let dragging = false;
+    el.addEventListener('pointerdown', (ev)=>{
+      ev.stopPropagation();
+      dragging = true;
+      leafletMap.dragging.disable();
+      try{ el.setPointerCapture(ev.pointerId); }catch(err){}
+    });
+    el.addEventListener('pointermove', (ev)=>{
+      if(!dragging) return;
+      const ll2 = correctedLatLngFromClient(ev.clientX, ev.clientY);
+      b.latlngs[idx] = [ll2.lat, ll2.lng];
+      marker.setLatLng(ll2);
+      if(buildingLayers[b.id]) buildingLayers[b.id].setLatLngs(b.latlngs);
+    });
+    const endDrag = ()=>{
+      if(!dragging) return;
+      dragging = false;
+      leafletMap.dragging.enable();
+      simulateSync();
+      renderSidePanel();
+    };
+    el.addEventListener('pointerup', endDrag);
+    el.addEventListener('pointercancel', endDrag);
+    el.addEventListener('click', (ev)=>{ ev.stopPropagation(); });
+    el.addEventListener('dblclick', (ev)=>{
+      ev.stopPropagation();
+      if(b.latlngs.length>3){
+        b.latlngs.splice(idx,1);
+        drawLayerForBuilding(b);
+        renderVertexHandles(b);
+        simulateSync();
+        renderSidePanel();
+        toast('Vertex removed');
+      } else {
+        toast('A polygon needs at least 3 points');
+      }
+    });
+    vertexHandleLayers.push(marker);
+  });
+}
+
+/* ---------------- selection ---------------- */
+function selectBuilding(id){
+  selectedBuildingId = id;
+  redrawAllBuildings();
+  renderVertexHandles(currentBuilding());
+  renderSidePanel();
+}
+function deselectBuilding(){
+  selectedBuildingId = null;
+  clearVertexHandles();
+  renderSidePanel();
+  if(leafletMap) redrawAllBuildings();
+}
+
+function currentBuilding(){
+  const m = getCurrentMap();
+  return m ? m.buildings.find(b=>b.id===selectedBuildingId) : null;
+}
+
+/* ---------------- side panel: master render ---------------- */
+function renderSidePanel(){
+  const b = currentBuilding();
+  const noSel = document.getElementById('noSelectionState');
+  const sel = document.getElementById('selectionState');
+  if(!b){ noSel.style.display='block'; sel.style.display='none'; return; }
+  noSel.style.display='none'; sel.style.display='block';
+
+  document.getElementById('spBuildingId').textContent = '#'+b.id;
+  document.getElementById('spVerts').textContent = `${b.latlngs.length} vertices`;
+
+  const bar = document.getElementById('spTypeBar');
+  if(b.types.length===0){
+    bar.innerHTML = `<div style="flex:1;background:${UNASSIGNED_COLOR};opacity:.5;"></div>`;
+  } else {
+    bar.innerHTML = b.types.map(bt=>{
+      const t = typeDefs.find(td=>td.id===bt.typeId);
+      return `<div style="flex:${bt.value};background:${t?t.color:'#888'};"></div>`;
+    }).join('');
+  }
+
+  renderTypeChipsInline(b);
+
+  const mixSection = document.getElementById('mixSection');
+  if(b.types.length>=2){
+    mixSection.style.display='block';
+    renderMixSection(b);
+  } else {
+    mixSection.style.display='none';
+  }
+
+  document.getElementById('segFloors').classList.toggle('active', b.heightMode==='floors');
+  document.getElementById('segMeters').classList.toggle('active', b.heightMode==='meters');
+  document.getElementById('heightUnitLabel').textContent = b.heightMode==='floors' ? 'flr' : 'm';
+  document.getElementById('heightValueInput').value = b.heightMode==='floors' ? b.floors : b.heightMeters;
+
+  resetDeleteBtn();
+}
+
+function typeSummaryText(b){
+  if(!b.types || b.types.length===0) return 'Unassigned';
+  if(b.types.length===1){
+    const t = typeDefs.find(td=>td.id===b.types[0].typeId);
+    return t ? t.name : 'Unassigned';
+  }
+  const unit = b.splitMode==='floors' ? 'fl' : '%';
+  return b.types.map(bt=>{
+    const t = typeDefs.find(td=>td.id===bt.typeId);
+    return `${t?t.name:'?'} ${Math.round(bt.value)}${unit}`;
+  }).join(' · ');
+}
+
+/* ---------------- type chips (always live, no open/close) ---------------- */
+function renderTypeChipsInline(b){
+  const list = document.getElementById('spTypeChips');
+  const selectedIds = b.types.map(t=>t.typeId);
+  list.innerHTML = typeDefs.map(t=>{
+    const sel = selectedIds.includes(t.id);
+    return `<div class="type-chip ${sel?'selected':''}" onclick="toggleTypeSelection('${t.id}')">
+      <span class="swatch" style="background:${t.color}"></span><span class="name">${t.name}</span>
+      <span class="check">✓</span>
+    </div>`;
+  }).join('');
+}
+
+function toggleTypeSelection(typeId){
+  const b = currentBuilding();
+  if(!b) return;
+  const prevMap = {}; b.types.forEach(t=>prevMap[t.typeId]=t.value);
+  const currentIds = b.types.map(t=>t.typeId);
+  const newIds = currentIds.includes(typeId) ? currentIds.filter(id=>id!==typeId) : [...currentIds, typeId];
+
+  if(newIds.length===0){
+    b.types = [];
+  } else if(newIds.length===1){
+    b.types = [{typeId:newIds[0], value:100}];
+    b.splitMode = 'pct';
+  } else if(b.splitMode==='floors'){
+    const total = b.floors || newIds.length;
+    const known = newIds.filter(id=>prevMap[id]!==undefined);
+    const unknown = newIds.filter(id=>prevMap[id]===undefined);
+    const used = known.reduce((a,id)=>a+prevMap[id],0);
+    const remain = Math.max(0, total-used);
+    const share = unknown.length ? Math.floor(remain/unknown.length) : 0;
+    b.types = newIds.map(id=>{
+      if(prevMap[id]!==undefined) return {typeId:id, value:prevMap[id]};
+      const isLastUnknown = id===unknown[unknown.length-1];
+      return {typeId:id, value: isLastUnknown ? remain-(share*(unknown.length-1)) : share};
+    });
+  } else {
+    const known = newIds.filter(id=>prevMap[id]!==undefined);
+    const unknown = newIds.filter(id=>prevMap[id]===undefined);
+    const used = known.reduce((a,id)=>a+prevMap[id],0);
+    const remain = Math.max(0, 100-used);
+    const share = unknown.length ? remain/unknown.length : 0;
+    b.types = newIds.map(id=> prevMap[id]!==undefined ? {typeId:id,value:prevMap[id]} : {typeId:id,value:share});
+  }
+
+  refreshBuildingLayer(b.id);
+  renderVertexHandles(b);
+  renderSidePanel();
+  simulateSync();
+}
+
+function addCustomType(){
+  const input = document.getElementById('spNewTypeName');
+  const name = input.value.trim();
+  if(!name) return;
+  const id = 'custom_'+(++customTypeCounter)+'_'+name.toLowerCase().replace(/[^a-z0-9]+/g,'');
+  const color = CUSTOM_PALETTE[customTypeCounter % CUSTOM_PALETTE.length];
+  typeDefs.push({id, name, color});
+  input.value='';
+  const b = currentBuilding();
+  if(b) renderTypeChipsInline(b);
+  toast(`Added type "${name}"`);
+}
+
+/* ---------------- mix section (pct vs floor count) ---------------- */
+function setSplitMode(mode){
+  const b = currentBuilding();
+  if(!b) return;
+  if(mode==='floors' && b.heightMode!=='floors'){
+    toast('Switch height to Floors first');
+    return;
+  }
+  if(mode!==b.splitMode){
+    if(mode==='floors'){
+      const total = b.floors || b.types.length;
+      const share = Math.floor(total/b.types.length);
+      b.types = b.types.map((t,i)=>({typeId:t.typeId, value: i===b.types.length-1 ? total-(share*(b.types.length-1)) : share}));
+    } else {
+      const totalVal = b.types.reduce((a,c)=>a+c.value,0) || 1;
+      b.types = b.types.map(t=>({typeId:t.typeId, value: Math.round(t.value/totalVal*100)}));
+    }
+    b.splitMode = mode;
+  }
+  refreshBuildingLayer(b.id);
+  renderSidePanel();
+  simulateSync();
+}
+
+function renderMixSection(b){
+  document.getElementById('splitPctBtn').classList.toggle('active', b.splitMode==='pct');
+  document.getElementById('splitFloorsBtn').classList.toggle('active', b.splitMode==='floors');
+  if(b.splitMode==='floors') renderFloorSplitBody(); else renderPctSplitBody();
+}
+
+function renderPctSplitBody(){
+  const wrap = document.getElementById('splitModeBody');
+  const b = currentBuilding();
+  const ids = b.types.map(t=>t.typeId);
+  const vals = b.types.map(t=>t.value);
+  wrap.innerHTML = ids.map((id,i)=>{
+    const t = typeDefs.find(td=>td.id===id);
+    return `<div class="pct-label"><span>${t?t.name:'?'}</span><span class="val mono" id="pctval_${id}">${Math.round(vals[i])}%</span></div>
+    <div class="pct-slider-wrap">
+      <input type="range" class="pct-slider" min="0" max="100" value="${Math.round(vals[i])}" oninput="onPctChange('${id}', this.value)">
+    </div>`;
+  }).join('');
+}
+
+function onPctChange(typeId, val){
+  val = parseFloat(val);
+  const b = currentBuilding();
+  const ids = b.types.map(t=>t.typeId);
+  const vals = b.types.map(t=>t.value);
+  const changedIdx = ids.indexOf(typeId);
+  const others = ids.filter((_,i)=>i!==changedIdx);
+  const remaining = 100 - val;
+  const otherSum = vals.reduce((a,c,i)=> i===changedIdx?a:a+c, 0);
+  let newVals = vals.slice();
+  newVals[changedIdx] = val;
+  if(others.length>0){
+    others.forEach((id)=>{
+      const i = ids.indexOf(id);
+      const share = otherSum>0 ? (vals[i]/otherSum) : (1/others.length);
+      newVals[i] = remaining*share;
+    });
+  }
+  ids.forEach((id,i)=>{
+    const valEl = document.getElementById('pctval_'+id);
+    if(valEl) valEl.textContent = Math.round(newVals[i])+'%';
+    const slider = document.querySelectorAll('.pct-slider')[i];
+    if(slider) slider.value = Math.round(newVals[i]);
+  });
+  applyMultiUseValues(ids, newVals, false);
+}
+
+function renderFloorSplitBody(){
+  const wrap = document.getElementById('splitModeBody');
+  const b = currentBuilding();
+  const ids = b.types.map(t=>t.typeId);
+  const vals = b.types.map(t=>t.value);
+  wrap.innerHTML = ids.map((id,i)=>{
+    const t = typeDefs.find(td=>td.id===id);
+    return `<div class="floor-split-row">
+      <span class="fsl-name">${t?t.name:'?'}</span>
+      <input type="number" min="0" class="floor-split-input" data-id="${id}" value="${vals[i]}" oninput="onFloorSplitChange()">
+      <span class="floor-split-unit mono">flr</span>
+    </div>`;
+  }).join('') + `<div class="floor-split-sum mono" id="floorSplitSum"></div>`;
+  updateFloorSplitSum();
+}
+
+function onFloorSplitChange(){
+  const inputs = document.querySelectorAll('.floor-split-input');
+  const ids = []; const vals=[];
+  inputs.forEach(inp=>{ ids.push(inp.dataset.id); vals.push(Math.max(0, parseFloat(inp.value)||0)); });
+  applyMultiUseValues(ids, vals, false);
+  updateFloorSplitSum();
+}
+
+function updateFloorSplitSum(){
+  const b = currentBuilding(); if(!b) return;
+  const inputs = document.querySelectorAll('.floor-split-input');
+  let sum=0; inputs.forEach(inp=>sum+=parseFloat(inp.value)||0);
+  const total = b.floors||0;
+  const el = document.getElementById('floorSplitSum');
+  if(!el) return;
+  el.textContent = `${sum} / ${total} floors`;
+  el.style.color = sum===total ? 'var(--success)' : 'var(--amber)';
+}
+
+function applyMultiUseValues(ids, vals, silent){
+  const b = currentBuilding();
+  if(!b) return;
+  b.types = ids.map((id,i)=>({typeId:id, value:vals[i]}));
+  refreshBuildingLayer(b.id);
+  renderVertexHandles(b);
+  // update the type bar + summary without a full re-render (keeps sliders from jumping)
+  const bar = document.getElementById('spTypeBar');
+  bar.innerHTML = b.types.map(bt=>{
+    const t = typeDefs.find(td=>td.id===bt.typeId);
+    return `<div style="flex:${bt.value};background:${t?t.color:'#888'};"></div>`;
+  }).join('');
+  if(!silent) simulateSync();
+}
+
+/* ---------------- height ---------------- */
+function setHeightMode(mode){
+  const b = currentBuilding();
+  if(!b) return;
+  if(mode!=='floors' && b.splitMode==='floors' && b.types.length>1){
+    const total = b.types.reduce((a,c)=>a+c.value,0) || 1;
+    b.types = b.types.map(t=>({typeId:t.typeId, value: t.value/total*100}));
+    b.splitMode = 'pct';
+  }
+  b.heightMode = mode;
+  renderSidePanel();
+  simulateSync();
+}
+
+function onHeightInput(){
+  const b = currentBuilding();
+  if(!b) return;
+  const val = Math.max(0, parseFloat(document.getElementById('heightValueInput').value) || 0);
+  if(b.heightMode==='floors') b.floors = Math.round(val);
+  else b.heightMeters = val;
+  simulateSync();
+}
+
+function stepHeight(dir){
+  const input = document.getElementById('heightValueInput');
+  const b = currentBuilding();
+  const step = b && b.heightMode==='meters' ? 0.5 : 1;
+  input.value = Math.max(0, (parseFloat(input.value)||0) + dir*step);
+  onHeightInput();
+}
+
+/* ---------------- delete building ---------------- */
+function resetDeleteBtn(){
+  const btn = document.getElementById('deleteBuildingBtn');
+  if(!btn) return;
+  btn.dataset.confirm='';
+  btn.classList.remove('confirming');
+  document.getElementById('deleteBuildingBtnLabel').textContent = 'Delete this building';
+}
+
+function deleteCurrentBuilding(){
+  const b = currentBuilding();
+  if(!b) return;
+  const btn = document.getElementById('deleteBuildingBtn');
+  if(!btn.dataset.confirm){
+    btn.dataset.confirm = '1';
+    btn.classList.add('confirming');
+    document.getElementById('deleteBuildingBtnLabel').textContent = 'Tap again to confirm delete';
+    clearTimeout(deleteCurrentBuilding._tm);
+    deleteCurrentBuilding._tm = setTimeout(resetDeleteBtn, 3000);
+    return;
+  }
+  clearTimeout(deleteCurrentBuilding._tm);
+  const m = getCurrentMap();
+  const id = b.id;
+  m.buildings = m.buildings.filter(x=>x.id!==id);
+  deselectBuilding();
+  redrawAllBuildings();
+  updateHeaderMeta();
+  simulateSync();
+  toast(`${id} deleted`);
+}
+
+/* ---------------- sync simulation ---------------- */
+function simulateSync(){
+  const dot = document.getElementById('syncDot');
+  const txt = document.getElementById('syncText');
+  dot.classList.add('saving'); txt.textContent='Saving…';
+  clearTimeout(simulateSync._tm);
+  simulateSync._tm = setTimeout(()=>{
+    dot.classList.remove('saving'); txt.textContent='Synced';
+  }, 500);
+}
+
+/* ---------------- KML import ---------------- */
+function handleKmlImport(e){
+  const file = e.target.files[0];
+  e.target.value = '';
+  if(!file) return;
+  if(!getCurrentMap()){ toast('Open a map first'); return; }
+  const reader = new FileReader();
+  reader.onload = (ev)=>{
+    try{ importKmlText(ev.target.result); }
+    catch(err){ console.error(err); toast('Could not read that KML file'); }
+  };
+  reader.onerror = ()=> toast('Could not read that file');
+  reader.readAsText(file);
+}
+
+function importKmlText(text){
+  const xml = new DOMParser().parseFromString(text, 'application/xml');
+  if(xml.querySelector('parsererror')){ toast('That file is not valid KML'); return; }
+  const m = getCurrentMap();
+  const placemarks = Array.from(xml.getElementsByTagName('Placemark'));
+  let imported = 0;
+
+  placemarks.forEach(pm=>{
+    const coordsNode = pm.getElementsByTagName('coordinates')[0];
+    if(!coordsNode || !coordsNode.textContent.trim()) return;
+
+    let pts = coordsNode.textContent.trim().split(/\s+/).map(pair=>{
+      const parts = pair.split(',');
+      return [parseFloat(parts[1]), parseFloat(parts[0])];
+    }).filter(p=> !isNaN(p[0]) && !isNaN(p[1]));
+    if(pts.length<3) return;
+    const first=pts[0], last=pts[pts.length-1];
+    if(Math.abs(first[0]-last[0])<1e-9 && Math.abs(first[1]-last[1])<1e-9) pts.pop();
+    if(pts.length<3) return;
+
+    buildingCounter++;
+    const building = {
+      id:'B'+String(buildingCounter).padStart(3,'0'),
+      latlngs:pts, types:[], splitMode:'pct', heightMode:'floors', floors:1, heightMeters:3,
+    };
+
+    const dataMap = {};
+    Array.from(pm.getElementsByTagName('Data')).forEach(d=>{
+      const n = d.getAttribute('name');
+      const v = d.getElementsByTagName('value')[0];
+      if(n && v) dataMap[n] = v.textContent;
+    });
+    if(dataMap.HeightMode) building.heightMode = dataMap.HeightMode;
+    if(dataMap.Floors) building.floors = parseFloat(dataMap.Floors)||1;
+    if(dataMap.HeightMeters) building.heightMeters = parseFloat(dataMap.HeightMeters)||3;
+    if(dataMap.SplitMode) building.splitMode = dataMap.SplitMode;
+    if(dataMap.LandUse && dataMap.LandUse !== 'Unassigned'){
+      const parts = dataMap.LandUse.split(',').map(s=>s.trim()).filter(Boolean);
+      building.types = parts.map(p=>{
+        const idx = p.lastIndexOf(':');
+        const name = idx>-1 ? p.slice(0,idx).trim() : p.trim();
+        const value = idx>-1 ? (parseFloat(p.slice(idx+1)) || 100/parts.length) : 100/parts.length;
+        let td = typeDefs.find(t=>t.name.toLowerCase()===name.toLowerCase());
+        if(!td){
+          customTypeCounter++;
+          td = {id:'custom_'+customTypeCounter+'_'+name.toLowerCase().replace(/[^a-z0-9]+/g,''), name, color:CUSTOM_PALETTE[customTypeCounter % CUSTOM_PALETTE.length]};
+          typeDefs.push(td);
+        }
+        return {typeId:td.id, value};
+      });
+    }
+
+    m.buildings.push(building);
+    imported++;
+  });
+
+  if(imported===0){ toast('No building polygons found in that file'); return; }
+  redrawAllBuildings();
+  updateHeaderMeta();
+  simulateSync();
+  toast(`Imported ${imported} building${imported!==1?'s':''} — tap one to add its type and floors`);
+}
+
+/* ---------------- KML export ---------------- */
+function exportKML(){
+  const m = getCurrentMap();
+  if(!m || m.buildings.length===0){ toast('No buildings to export yet'); return; }
+  const placemarks = m.buildings.map(b=>{
+    const coords = b.latlngs.map(([lat,lng])=>`${lng},${lat},0`).join(' ') + ' ' + `${b.latlngs[0][1]},${b.latlngs[0][0]},0`;
+    const unit = b.splitMode==='floors' ? 'floors' : '%';
+    const typeStr = b.types.length ? b.types.map(bt=>{
+      const t = typeDefs.find(td=>td.id===bt.typeId);
+      return b.types.length>1 ? `${t?t.name:'?'}:${Math.round(bt.value)}${unit}` : `${t?t.name:'?'}`;
+    }).join(', ') : 'Unassigned';
+    const heightStr = b.heightMode==='floors' ? `${b.floors} floors` : `${b.heightMeters} m`;
+    const color = fillColorForBuilding(b);
+    return `  <Placemark>
+    <name>${escXml(b.id)}</name>
+    <ExtendedData>
+      <Data name="LandUse"><value>${escXml(typeStr)}</value></Data>
+      <Data name="SplitMode"><value>${b.splitMode}</value></Data>
+      <Data name="HeightMode"><value>${b.heightMode}</value></Data>
+      <Data name="Floors"><value>${b.floors}</value></Data>
+      <Data name="HeightMeters"><value>${b.heightMeters}</value></Data>
+      <Data name="Height"><value>${escXml(heightStr)}</value></Data>
+    </ExtendedData>
+    <Style>
+      <PolyStyle><color>7f${hexToKmlColor(color)}</color></PolyStyle>
+      <LineStyle><color>ff${hexToKmlColor(color)}</color><width>2</width></LineStyle>
+    </Style>
+    <Polygon>
+      <outerBoundaryIs>
+        <LinearRing>
+          <coordinates>${coords}</coordinates>
+        </LinearRing>
+      </outerBoundaryIs>
+    </Polygon>
+  </Placemark>`;
+  }).join('\n');
+
+  const kml = `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+<Document>
+  <name>${escXml(m.name)}</name>
+${placemarks}
+</Document>
+</kml>`;
+
+  const blob = new Blob([kml], {type:'application/vnd.google-earth.kml+xml'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${m.name.replace(/[^a-z0-9\-_ ]/gi,'_')}.kml`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast(`Exported ${m.buildings.length} building${m.buildings.length!==1?'s':''} to KML`);
+}
+
+function escXml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function hexToKmlColor(hex){
+  const [r,g,b] = hexToRgb(hex);
+  return [b,g,r].map(x=>Math.round(x).toString(16).padStart(2,'0')).join('');
+}
+
+/* ---------------- init ---------------- */
+document.getElementById('newMapNameInput').addEventListener('keydown', e=>{ if(e.key==='Enter') createNewMap(); });
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape' && drawMode) cancelPolygon();
+});
+updateThemeIcons();
+</script>
+</body>
+</html>
